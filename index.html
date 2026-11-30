@@ -84,9 +84,26 @@
     border:1px dashed var(--line);color:var(--muted);font-size:14px;line-height:1.5}
   .soon b{color:var(--text);font-weight:600}
   footer{text-align:center;color:#5f6f78;font-size:12px;margin-top:28px}
+
+  .hint{display:none;position:fixed;inset:0;z-index:50;background:rgba(3,6,9,.86);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:24px}
+  .hint.show{display:flex}
+  .hint .box{max-width:360px;width:100%;text-align:center;padding:24px 20px;border-radius:22px;
+    background:rgba(20,30,38,.95);border:1px solid var(--line);box-shadow:0 0 40px rgba(34,158,217,.25)}
+  .hint h2{font-size:19px;margin-bottom:10px}
+  .hint p{color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:16px}
+  .hint .dots{display:inline-block;padding:0 6px;border-radius:6px;background:#2a3a45;color:#fff;font-weight:700}
+  .hint button{width:100%;min-height:52px;border:0;border-radius:999px;font-size:16px;font-weight:600;
+    color:#fff;background:#229ED9;margin-bottom:10px;cursor:pointer}
+  .hint .ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+
+  .bar{display:none;position:sticky;top:0;z-index:40;padding:10px 14px;text-align:center;font-size:13px;line-height:1.4;
+    background:rgba(34,158,217,.92);color:#fff}
+  .bar.show{display:block}
 </style>
 </head>
 <body>
+<div class="bar" id="bar">Чтобы ссылки открывались, нажмите <b>⋯</b> вверху справа → <b>«Открыть в браузере»</b></div>
 <div class="page">
 
   <div class="cover"><img src="img/cover.jpg" alt="Dante Stories"></div>
@@ -121,5 +138,55 @@
 
   <footer>© Dante Stories</footer>
 </div>
+
+<div class="hint" id="hint">
+  <div class="box">
+    <h2>Откройте в браузере</h2>
+    <p>TikTok не даёт переходить по ссылкам напрямую.<br>Нажмите <span class="dots">⋯</span> вверху справа → <b>«Открыть в браузере»</b> и снова нажмите нужную кнопку.<br><br>Или скопируйте ссылку и вставьте её в браузер.</p>
+    <button id="copy">Скопировать ссылку</button>
+    <button class="ghost" id="close">Закрыть</button>
+  </div>
+</div>
+<script>
+(function(){
+  var ua=navigator.userAgent||'';
+  var inTikTok=/musical_ly|Bytedance|TikTok|trill/i.test(ua);
+  var isAndroid=/Android/i.test(ua);
+  // как открыть приложение напрямую для каждой ссылки
+  function appLink(url){
+    if(url.indexOf('t.me/+')>-1) return 'tg://join?invite='+url.split('t.me/+')[1];
+    if(url.indexOf('t.me/')>-1)  return 'tg://resolve?domain='+url.split('t.me/')[1];
+    if(url.indexOf('youtube.com')>-1){
+      var path=url.replace(/^https?:\/\/(www\.)?youtube\.com/,'');
+      return isAndroid ? 'intent://www.youtube.com'+path+'#Intent;package=com.google.android.youtube;scheme=https;end'
+                       : 'youtube://www.youtube.com'+path;
+    }
+    return null;
+  }
+  var hint=document.getElementById('hint'), copyBtn=document.getElementById('copy'), current='';
+  if(inTikTok){
+    document.getElementById('bar').classList.add('show');
+    document.querySelectorAll('a[href*="tiktok.com"]').forEach(function(a){ a.style.display='none'; });
+  }
+  document.querySelectorAll('a[href^="http"]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      if(!inTikTok) return;                 // обычный браузер: ссылки работают как есть
+      e.preventDefault();
+      current=a.href; copyBtn.textContent='Скопировать ссылку';
+      var app=appLink(current), left=false;
+      document.addEventListener('visibilitychange',function(){ if(document.hidden) left=true; },{once:true});
+      if(app){ window.location.href=app; setTimeout(function(){ if(!left) hint.classList.add('show'); },1500); }
+      else hint.classList.add('show');
+    });
+  });
+  document.getElementById('close').onclick=function(){ hint.classList.remove('show'); };
+  copyBtn.onclick=function(){
+    var b=this; function done(){ b.textContent='Скопировано ✓'; }
+    function fallback(){ var t=document.createElement('textarea'); t.value=current; document.body.appendChild(t);
+      t.select(); try{document.execCommand('copy'); done();}catch(_){ prompt('Скопируйте ссылку:',current);} t.remove(); }
+    if(navigator.clipboard){ navigator.clipboard.writeText(current).then(done,fallback); } else fallback();
+  };
+})();
+</script>
 </body>
 </html>
