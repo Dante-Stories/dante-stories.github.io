@@ -164,7 +164,17 @@
     return null;
   }
   var hint=document.getElementById('hint'), copyBtn=document.getElementById('copy'), current='';
+  // Попытка сразу выкинуть человека из браузера TikTok в обычный (один раз за визит)
   if(inTikTok){
+    var tried=false; try{ tried=sessionStorage.getItem('esc')==='1'; sessionStorage.setItem('esc','1'); }catch(_){}
+    if(!tried){
+      var here=location.href.replace(/^https?:\/\//,'');
+      if(isAndroid){
+        location.href='intent://'+here+'#Intent;scheme=https;action=android.intent.action.VIEW;end';
+      } else {
+        location.href='x-safari-https://'+here;   // iOS 17+: открывает Safari
+      }
+    }
     document.getElementById('bar').classList.add('show');
     document.querySelectorAll('a[href*="tiktok.com"]').forEach(function(a){ a.style.display='none'; });
   }
